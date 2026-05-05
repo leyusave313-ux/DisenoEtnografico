@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OVA: Diseño Etnográfico</title>
+    
+    <!-- Frameworks Seguros y Estables -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;800&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Open Sans', sans-serif; background-color: #0f172a; color: #f8fafc; overflow-x: hidden; }
+        h1, h2, h3, h4, h5 { font-family: 'Montserrat', sans-serif; }
+        .glass-card { 
+            background: rgba(30, 41, 59, 0.85); 
+            backdrop-filter: blur(16px); 
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 1.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+        .theory-box { max-height: 50vh; overflow-y: auto; padding-right: 1rem; }
+        .theory-box::-webkit-scrollbar { width: 6px; }
+        .theory-box::-webkit-scrollbar-thumb { background: #10b981; border-radius: 4px; }
+        [x-cloak] { display: none !important; }
+        
+        /* Estilos Interactivos Seguros */
+        .match-btn.selected { border-color: #10b981; background-color: rgba(16,185,129,0.2); transform: scale(1.02); }
+        .match-btn.matched { opacity: 0.4; cursor: not-allowed; background-color: #064e3b; border-color: #047857; }
+        select { background-image: none !important; }
+        
+        /* Drag & Drop */
+        .sortable-ghost { opacity: 0.3; background-color: #10b981; border: 2px dashed #fff; }
+        .drag-handle { cursor: grab; }
+        .drag-handle:active { cursor: grabbing; }
+    </style>
+</head>
+<body x-data="appData()" x-init="initData()">
+
+    <!-- 1. PORTADA DE INGRESO -->
+    <div x-show="!isStarted" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900" 
+         style="background: linear-gradient(135deg, rgba(15,23,42,0.95), rgba(6,78,59,0.9)), url('https://images.unsplash.com/photo-1524178232363-1fb2b075b655?q=80&w=2070&auto=format&fit=crop') center/cover;" x-cloak>
+        
+        <div class="glass-card max-w-2xl w-full p-8 md:p-12 text-center animate__animated animate__fadeInUp">
+            <div class="w-20 h-20 mx-auto bg-gradient-to-br from-emerald-400 to-teal-600 rounded-2xl flex items-center justify-center font-bold text-3xl shadow-xl mb-6">DE</div>
+            <h1 class="text-4xl md:text-5xl font-extrabold text-white mb-2">Diseño Etnográfico</h1>
+            <p class="text-emerald-400 text-lg font-semibold tracking-widest uppercase mb-8">Objeto Virtual de Aprendizaje</p>
+            
+            <div class="bg-slate-800/70 rounded-xl p-6 mb-8 text-left border border-white/10">
+                <div class="mb-4">
+                    <p class="text-xs text-slate-400 uppercase font-bold">Docente Director</p>
+                    <p class="text-lg text-white font-medium">Mg. Jhon Jairo Angarita Ossa</p>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-400 uppercase font-bold">Desarrollado y Presentado por</p>
+                    <p class="text-lg text-white font-medium">Leislie Yuliet Saldaña Vélez</p>
+                    <p class="text-lg text-white font-medium">Juan Manuel Aragón Caicedo</p>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <label class="block text-sm font-bold text-slate-300 text-left" for="studentName">Nombre del Estudiante:</label>
+                <input type="text" id="studentName" x-model="studentName" @keydown.enter="startApp()" placeholder="Ingresa tu nombre completo..." 
+                       class="w-full bg-slate-900 border border-slate-600 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-emerald-500 transition-all text-lg">
+                
+                <button @click="startApp()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-4 px-8 rounded-xl transition-transform hover:scale-105 mt-4">
+                    Comenzar Expedición
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. APLICACIÓN PRINCIPAL -->
+    <div x-show="isStarted" x-cloak class="min-h-screen flex flex-col relative">
+        
+        <!-- Navbar Superior -->
+        <header class="fixed top-0 w-full z-40 bg-slate-900/95 border-b border-slate-700 px-4 py-3 flex justify-between items-center shadow-lg">
+            <div class="flex items-center gap-3">
+                <button @click="menuOpen = true" class="p-2 bg-slate-800 rounded-lg hover:bg-slate-700 text-emerald-400">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                </button>
+                <div class="hidden sm:block">
+                    <p class="text-emerald-400 font-bold text-sm tracking-widest">DISEÑO ETNOGRÁFICO</p>
+                    <p class="text-xs text-slate-400" x-text="studentName"></p>
+                </div>
+            </div>
+
+            <!-- Barra de Progreso Central -->
+            <div class="flex-1 max-w-md mx-4 hidden md:block">
+                <div class="flex justify-between text-xs text-slate-400 mb-1">
+                    <span>Progreso</span>
+                    <span x-text="`${currentSlide} de 20 Actividades`"></span>
+                </div>
+                <div class="h-2 bg-slate-800 rounded-full">
+                    <div class="h-full bg-emerald-500 rounded-full transition-all duration-500" :style="`width: ${(currentSlide / 20) * 100}%`"></div>
+                </div>
+            </div>
+
+            <!-- Promedio Acumulado -->
+            <div class="bg-slate-800 border border-slate-600 px-4 py-1 rounded-lg text-right">
+                <span class="text-[10px] text-slate-400 uppercase font-bold block">Promedio (Total: 20)</span>
+                <span class="text-xl font-bold text-emerald-400" x-text="calculateAverage()"></span>
+            </div>
+        </header>
+
+        <!-- Menú Lateral -->
+        <div x-show="menuOpen" class="fixed inset-0 z-50 bg-black/60 flex justify-start" x-transition.opacity>
+            <div class="w-80 bg-slate-900 h-full shadow-2xl flex flex-col" @click.away="menuOpen = false">
+                <div class="p-4 border-b border-slate-700 flex justify-between items-center bg-slate-800">
+                    <h3 class="font-bold text-emerald-400">Menú de Navegación</h3>
+                    <button @click="menuOpen = false" class="text-white text-2xl">&times;</button>
+                </div>
+                <div class="p-4 overflow-y-auto flex-1 space-y-2">
+                    <template x-for="(slide, idx) in slides" :key="idx">
+                        <button @click="goTo(idx)" 
+                                class="w-full text-left p-3 rounded-lg text-sm border flex justify-between items-center transition-colors"
+                                :class="currentSlide === idx ? 'bg-emerald-600 border-emerald-500 text-white' : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'">
+                            <span class="truncate pr-2" x-text="idx === 20 ? 'Resultados' : (idx + 1) + '. ' + slide.title"></span>
+                            <span x-show="idx < 20 && scores[idx] > 0" class="text-xs bg-black/40 px-2 py-1 rounded font-bold text-emerald-300" x-text="scores[idx].toFixed(1)"></span>
+                        </button>
+                    </template>
+                </div>
+            </div>
+        </div>
+
+        <!-- Área de Contenido Principal -->
+        <main class="flex-1 pt-24 pb-24 px-4 md:px-8 flex items-center justify-center relative">
+            <template x-for="(slide, idx) in slides" :key="idx">
+                <div x-show="currentSlide === idx" class="w-full max-w-7xl animate__animated animate__fadeIn">
+                    
+                    <div class="glass-card p-6 md:p-10 w-full">
+                        <!-- Título y Módulo -->
+                        <div class="border-b border-slate-600 pb-4 mb-6">
+                            <span class="text-xs font-bold uppercase tracking-widest bg-emerald-900/50 text-emerald-300 px-3 py-1 rounded-full border border-emerald-500/30" x-text="slide.module"></span>
+                            <h2 class="text-3xl md:text-4xl font-extrabold text-white mt-4" x-text="slide.title"></h2>
+                        </div>
+
+                        <!-- Grid: Teoría Izquierda / Actividad Derecha -->
+                        <div class="grid lg:grid-cols-12 gap-8">
+                            
+                            <!-- Columna Teoría -->
+                            <div class="lg:col-span-7 space-y-6 theory-box" x-show="idx < 20">
+                                <div>
+                                    <h4 class="text-lg font-bold text-emerald-400 mb-2 flex items-center gap-2">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                                        Fundamentación Teórica
+                                    </h4>
+                                    <p class="text-slate-200 text-sm md:text-base leading-relaxed text-justify" x-html="slide.theory"></p>
+                                </div>
+                                <div class="bg-blue-900/30 p-5 rounded-xl border border-blue-500/30">
+                                    <h4 class="text-blue-400 font-bold mb-2 flex items-center gap-2">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                                        Ejemplo Práctico en Aula
+                                    </h4>
+                                    <p class="text-slate-300 text-sm italic" x-text="slide.realLife"></p>
+                                </div>
+                            </div>
+
+                            <!-- Columna Actividad -->
+                            <div class="bg-slate-800/80 rounded-2xl p-6 border border-slate-600 shadow-inner flex flex-col" :class="idx === 20 ? 'lg:col-span-12' : 'lg:col-span-5'">
+                                
+                                <div x-show="idx < 20">
+                                    <h3 class="text-xl font-bold text-white mb-2 flex items-center gap-2">
+                                        <svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                        Actividad Interactiva
+                                    </h3>
+                                    <p class="text-sm text-slate-400 mb-6 bg-slate-900 p-3 rounded border-l-2 border-emerald-500" x-text="slide.instruction"></p>
+                                </div>
+
+                                <!-- 1. TIPO ORDENAR -->
+                                <template x-if="slide.type === 'sort'">
+                                    <div class="flex-1 flex flex-col gap-3">
+                                        <div x-init="initSortable($el, idx)" class="space-y-3 flex-1" :id="'sortable-'+idx">
+                                            <template x-for="(item, i) in slide.activity.items" :key="item.id">
+                                                <div class="bg-slate-700 border border-slate-500 rounded-lg p-3 flex items-center gap-3">
+                                                    <div class="drag-handle text-slate-400 hover:text-white px-3 py-1 bg-slate-800 rounded-lg cursor-move text-lg font-bold shadow-sm" title="Arrastrar">≡</div>
+                                                    <div class="flex flex-col gap-1">
+                                                        <button @click="moveItemUp(idx, i)" class="bg-slate-800 text-slate-300 hover:text-emerald-400 px-2 rounded disabled:opacity-30" :disabled="i === 0">▲</button>
+                                                        <button @click="moveItemDown(idx, i)" class="bg-slate-800 text-slate-300 hover:text-emerald-400 px-2 rounded disabled:opacity-30" :disabled="i === slide.activity.items.length - 1">▼</button>
+                                                    </div>
+                                                    <div class="text-emerald-400 font-bold text-lg w-6" x-text="i + 1"></div>
+                                                    <div class="text-sm text-white select-none" x-text="item.text"></div>
+                                                </div>
+                                            </template>
+                                        </div>
+                                        <button @click="verifySort(idx)" class="mt-4 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl shadow-lg">Evaluar Orden</button>
+                                    </div>
+                                </template>
+
+                                <!-- 2. TIPO EMPAREJAR -->
+                                <template x-if="slide.type === 'match'">
+                                    <div class="flex-1 flex flex-col gap-4">
+                                        <div class="grid grid-cols-2 gap-4">
+                                            <div class="space-y-2">
+                                                <h5 class="text-xs text-center font-bold text-emerald-400 mb-2">Conceptos</h5>
+                                                <template x-for="a in slide.activity.colA" :key="a.id">
+                                                    <button @click="selectMatch('A', a.id)" 
+                                                            class="w-full text-left p-3 text-xs rounded-lg border border-slate-600 transition-all match-btn"
+                                                            :class="{'selected': stateMatch.selA === a.id, 'matched': stateMatch.solved.includes(a.id)}"
+                                                            :disabled="stateMatch.solved.includes(a.id)"
+                                                            x-text="a.text"></button>
+                                                </template>
+                                            </div>
+                                            <div class="space-y-2">
+                                                <h5 class="text-xs text-center font-bold text-blue-400 mb-2">Definiciones</h5>
+                                                <template x-for="b in slide.activity.colB" :key="b.id">
+                                                    <button @click="selectMatch('B', b.id)" 
+                                                            class="w-full text-left p-3 text-xs rounded-lg border border-slate-600 transition-all match-btn"
+                                                            :class="{'selected': stateMatch.selB === b.id, 'matched': stateMatch.solved.includes(b.id)}"
+                                                            :disabled="stateMatch.solved.includes(b.id)"
+                                                            x-text="b.text"></button>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+
+                                <!-- 3. TIPO CATEGORIZAR -->
+                                <template x-if="slide.type === 'categorize'">
+                                    <div class="flex-1 flex flex-col">
+                                        <div class="bg-slate-900 border border-slate-700 p-6 rounded-xl min-h-[120px] flex items-center justify-center text-center mb-6 shadow-inner relative">
+                                            <p class="text-lg font-semibold text-white" x-show="stateCat.index < slide.activity.items.length" x-text="slide.activity.items[stateCat.index]?.text"></p>
+                                            <p class="text-xl font-bold text-emerald-400" x-show="stateCat.index >= slide.activity.items.length">Evaluación Completada</p>
+                                        </div>
+                                        <div class="grid grid-cols-2 gap-4">
+                                            <button @click="verifyCat(idx, slide.activity.cat1.id)" :disabled="stateCat.index >= slide.activity.items.length" class="bg-emerald-900/50 hover:bg-emerald-800 border border-emerald-500/50 text-emerald-300 font-bold py-4 rounded-xl disabled:opacity-50 transition-colors" x-text="slide.activity.cat1.label"></button>
+                                            <button @click="verifyCat(idx, slide.activity.cat2.id)" :disabled="stateCat.index >= slide.activity.items.length" class="bg-blue-900/50 hover:bg-blue-800 border border-blue-500/50 text-blue-300 font-bold py-4 rounded-xl disabled:opacity-50 transition-colors" x-text="slide.activity.cat2.label"></button>
+                                        </div>
+                                        <p class="text-center text-xs text-slate-400 mt-4">Analizando: <span x-text="Math.min(stateCat.index + 1, slide.activity.items.length)"></span> / <span x-text="slide.activity.items.length"></span></p>
+                                    </div>
+                                </template>
+
+                                <!-- 4. TIPO COMPLETAR (DROPDOWNS) -->
+                                <template x-if="slide.type === 'fill'">
+                                    <div class="flex-1 flex flex-col">
+                                        <div class="bg-slate-900 border border-slate-700 p-6 rounded-xl mb-6 text-base leading-relaxed text-slate-200 shadow-inner">
+                                            <template x-for="(part, i) in slide.activity.textParts" :key="i">
+                                                <span>
+                                                    <span x-text="part"></span>
+                                                    <template x-if="i < slide.activity.blanks.length">
+                                                        <select x-model="stateFill[i]" class="bg-slate-800 text-emerald-400 font-bold border-b-2 border-emerald-500 outline-none mx-1 text-center cursor-pointer appearance-none px-2 rounded">
+                                                            <option value="" disabled selected>___</option>
+                                                            <template x-for="opt in slide.activity.blanks[i].options" :key="opt">
+                                                                <option :value="opt" x-text="opt"></option>
+                                                            </template>
+                                                        </select>
+                                                    </template>
+                                                </span>
+                                            </template>
+                                        </div>
+                                        <button @click="verifyFill(idx)" class="mt-auto bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl shadow-lg">Verificar Frase</button>
+                                    </div>
+                                </template>
+
+                                <!-- 5. TIPO CASO / SCENARIO -->
+                                <template x-if="slide.type === 'scenario'">
+                                    <div class="flex-1 flex flex-col">
+                                        <div class="bg-blue-900/30 border-l-4 border-blue-500 p-4 mb-6 rounded-r-lg">
+                                            <p class="italic text-sm text-slate-300" x-text="slide.activity.context"></p>
+                                        </div>
+                                        <div class="space-y-3">
+                                            <template x-for="(opt, i) in slide.activity.options" :key="i">
+                                                <!-- ¡AQUÍ ESTÁ LA CORRECCIÓN CLAVE! Uso assignScore en lugar de scoreAndNext -->
+                                                <button @click="assignScore(opt.score, opt.feedback)" class="w-full text-left p-4 bg-slate-700 hover:bg-slate-600 border border-slate-500 rounded-xl text-sm transition-colors text-slate-200">
+                                                    <span class="font-bold text-emerald-400 mr-2" x-text="['A)', 'B)', 'C)'][i]"></span>
+                                                    <span x-text="opt.text"></span>
+                                                </button>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </template>
+
+                                <!-- DASHBOARD FINAL -->
+                                <template x-if="slide.type === 'dashboard'">
+                                    <div class="w-full text-center py-8 max-w-4xl mx-auto">
+                                        <h2 class="text-3xl font-bold text-white mb-2">Reporte Analítico Oficial</h2>
+                                        <p class="text-emerald-400 mb-8 font-bold text-xl uppercase tracking-widest" x-text="studentName"></p>
+                                        
+                                        <div class="grid md:grid-cols-2 gap-8 items-center">
+                                            <div class="bg-slate-900 p-8 rounded-2xl border border-slate-700 shadow-inner">
+                                                <p class="text-slate-400 uppercase font-bold text-sm mb-2">Nota Final Obtenida</p>
+                                                <div class="text-7xl font-black text-emerald-500 mb-4" x-text="calculateAverage()"></div>
+                                                <p class="text-sm text-slate-300">Cálculo exacto sobre 20 actividades evaluativas.</p>
+                                            </div>
+                                            <div class="bg-slate-900 p-4 rounded-2xl border border-slate-700 h-64 flex justify-center shadow-inner relative">
+                                                <canvas id="chartCanvas"></canvas>
+                                            </div>
+                                        </div>
+
+                                        <div class="mt-8 p-6 rounded-xl border" :class="parseFloat(calculateAverage()) >= 3.0 ? 'bg-emerald-900/30 border-emerald-500/50' : 'bg-red-900/30 border-red-500/50'">
+                                            <p class="text-xl font-bold text-white" x-text="getFeedback()"></p>
+                                        </div>
+                                    </div>
+                                </template>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </main>
+
+        <!-- Footer / Navegación -->
+        <footer class="fixed bottom-0 w-full p-4 md:px-8 md:py-5 flex justify-between items-center bg-slate-950 border-t border-slate-800 z-40">
+            <button @click="prev()" :disabled="currentSlide === 0" class="px-6 py-3 rounded-lg font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 disabled:opacity-0 transition-colors">
+                &larr; Anterior
+            </button>
+            <button @click="next()" x-show="currentSlide < slides.length - 1" class="px-8 py-3 rounded-lg font-bold bg-emerald-600 text-white hover:bg-emerald-500 transition-colors shadow-[0_0_15px_rgba(16,185,129,0.3)]">
+                Siguiente &rarr;
+            </button>
+        </footer>
+    </div>
+
+    <script>
+        // Utilidad simple para revolver arreglos
+        function shuffle(arr) {
+            return [...arr].sort(() => Math.random() - 0.5);
+        }
+
+        // Base de datos de la teoría y actividades (Total 20 + 1)
+        const slideData = [
+            // --- MODULO 1: COTAN ---
+            {
+                module: 'Cotán: Evolución', title: '1. Orígenes del Método Etnográfico', type: 'sort',
+                theory: "La etnografía tiene un origen antropológico para la descripción de pueblos. Su evolución comprende tres fases históricas principales: inicialmente se enfocó en sociedades elementales (no occidentalizadas). Luego, evolucionó al estudio de sociedades complejas (como instituciones y aulas escolares). Finalmente, se especializó en el análisis detallado de elementos específicos como valores y reglas culturales de grupos particulares.",
+                realLife: "El investigador ya no viaja a la selva para hacer etnografía; ahora analiza las reglas implícitas de los grupos de estudiantes en el patio del colegio.",
+                instruction: "Ordena cronológicamente las fases de evolución del método etnográfico (Usa el ícono ≡ o las flechas ▲/▼).",
+                activity: {
+                    expected: [1, 2, 3],
+                    items: shuffle([
+                        {id: 1, text: 'Fase 1: Estudio de Sociedades Elementales (no integradas).'},
+                        {id: 2, text: 'Fase 2: Análisis de Sociedades Complejas (aulas, hospitales).'},
+                        {id: 3, text: 'Fase 3: Estudio de Elementos Específicos (valores, reglas).'}
+                    ])
+                }
+            },
+            {
+                module: 'Cotán: Rasgos', title: '2. Etnografía vs. Positivismo', type: 'categorize',
+                theory: "El paradigma positivista se basa en métodos predefinidos y análisis estadísticos para comprobar hipótesis inamovibles. Por el contrario, la etnografía, enmarcada en el naturalismo, utiliza datos no estructurados, explora la naturaleza social en profundidad y reformula sus propuestas iniciales según la interacción con el campo.",
+                realLife: "Positivismo es contar cuántos alumnos reprueban. Etnografía es sentarse con ellos a entender las razones culturales y emocionales por las que reprueban.",
+                instruction: "Lee el enunciado en el centro y clasifícalo en el paradigma correcto.",
+                activity: {
+                    cat1: {id: 'etno', label: 'Etnografía (Naturalismo)'},
+                    cat2: {id: 'posi', label: 'Positivismo (Tradicional)'},
+                    items: shuffle([
+                        {cat: 'etno', text: 'Trabaja con datos no estructurados y narraciones verbales.'},
+                        {cat: 'posi', text: 'Busca comprobar hipótesis inamovibles con métodos baremados.'},
+                        {cat: 'etno', text: 'Permite reformular los objetivos durante el trabajo de campo.'},
+                        {cat: 'posi', text: 'Intenta asociar causa-efecto estrictamente.'}
+                    ])
+                }
+            },
+            {
+                module: 'Cotán: Diseño', title: '3. Fases de Investigación', type: 'fill',
+                theory: "Sandín (2003) plantea cuatro fases en el diseño etnográfico: 1. Demarcación del campo (elección de la comunidad). 2. Preparación y documentación. 3. Investigación (llegada y registro de datos). 4. Conclusión (elaboración de ruptura y abandono del campo). Es un proceso flexible y emergente.",
+                realLife: "Antes de entrar al aula (fase 3), debes leer sobre el contexto socioeconómico del colegio (fase 2).",
+                instruction: "Selecciona la palabra correcta en los menús desplegables para completar la frase.",
+                activity: {
+                    textParts: ["El proceso etnográfico inicia con la ", " del campo, sigue con la fase de ", ", luego ocurre la investigación activa en ", " y finaliza con la etapa de ", "."],
+                    blanks: [
+                        {expected: "demarcación", options: shuffle(["demarcación", "estadística", "suposición"])},
+                        {expected: "documentación", options: shuffle(["documentación", "evaluación", "modificación"])},
+                        {expected: "terreno", options: shuffle(["terreno", "laboratorio", "oficina"])},
+                        {expected: "conclusión", options: shuffle(["conclusión", "hipótesis", "apertura"])}
+                    ]
+                }
+            },
+            {
+                module: 'Cotán: Modalidades', title: '4. Tipos de Etnografía', type: 'match',
+                theory: "Spradley clasifica la etnografía en tres modalidades por su orientación: Etnografía Comprensiva (que abarca el estilo de vida global de la comunidad), Etnografía Temática (que restringe el foco a un solo aspecto cultural para compararlo), y Etnografía Guiada por hipótesis (condicionada por preguntas previas).",
+                realLife: "Estudiar todo el funcionamiento del colegio es comprensivo. Estudiar solo cómo se usa el celular en clase es temático.",
+                instruction: "Haz clic en un concepto de la Columna A y emparéjalo con su definición en la B.",
+                activity: {
+                    colA: shuffle([{id: 1, text: 'E. Comprensiva'}, {id: 2, text: 'E. Temática'}, {id: 3, text: 'E. por Hipótesis'}]),
+                    colB: shuffle([
+                        {id: 1, text: 'Analiza el estilo de vida de manera global.'},
+                        {id: 2, text: 'Centra su análisis en un único aspecto cultural.'},
+                        {id: 3, text: 'La recolección está condicionada a priori.'}
+                    ])
+                }
+            },
+            {
+                module: 'Cotán: Etnografía Escolar', title: '5. Macro y Micro', type: 'scenario',
+                theory: "La etnografía escolar no cambia de objeto (la cultura), sino de sujetos. Aborda la relación entre el nivel Macro (políticas institucionales, administración) y el nivel Micro (lo que sucede en el aula entre docente y alumno). La meta es conectar ambos para una comprensión holística.",
+                realLife: "Entender que la falta de motivación de un alumno (Micro) puede deberse a la eliminación de las rutas de transporte escolar (Macro).",
+                instruction: "Lee el caso práctico y toma la mejor decisión como investigador etnográfico.",
+                activity: {
+                    context: "Notas que los alumnos de bajos recursos son expulsados del aula por no traer los materiales de arte solicitados.",
+                    options: [
+                        {score: 1.0, feedback: "Error. Culpar sin investigar el contexto viola el principio etnográfico.", text: "Anotar que los alumnos son irresponsables sin indagar el motivo."},
+                        {score: 3.0, feedback: "Incompleto. Analizas lo Micro pero olvidas la estructura Macro.", text: "Registrarlo como una falta de empatía individual del profesor."},
+                        {score: 5.0, feedback: "¡Excelente! Conectas la política Macro con la consecuencia Micro.", text: "Analizar cómo la normativa escolar de exigir materiales (Macro) genera exclusión real en el aula (Micro)."}
+                    ]
+                }
+            },
+            // --- MODULO 2: LUNA ---
+            {
+                module: 'Luna: Aprendizaje Situado', title: '6. Comunidad de Práctica', type: 'match',
+                theory: "Basado en Lave y Wenger, aprender no es solo un proceso cognitivo interno. Es un componente inherente a la práctica social. Ocurre porque el sujeto está 'situado' en una comunidad de práctica intersubjetiva con significados compartidos.",
+                realLife: "Aprender a ser estudiante implica dominar las reglas de convivencia y jerarquía del salón, no solo sumar y restar.",
+                instruction: "Empareja los conceptos sociológicos con su definición correspondiente.",
+                activity: {
+                    colA: shuffle([{id: 1, text: 'Práctica Social'}, {id: 2, text: 'Aprendizaje Situado'}, {id: 3, text: 'Comunidad de Práctica'}]),
+                    colB: shuffle([
+                        {id: 1, text: 'Sistema de actividades con significados compartidos.'},
+                        {id: 2, text: 'Conocimiento adquirido mediante la participación en el medio.'},
+                        {id: 3, text: 'Espacio de relaciones regulares con una empresa común.'}
+                    ])
+                }
+            },
+            {
+                module: 'Luna: Crítica', title: '7. Efectos del Accountability', type: 'categorize',
+                theory: "Las políticas neoliberales de 'accountability' (pruebas estandarizadas) buscan transparencia. Sin embargo, etnográficamente generan desprofesionalización. Obligan al docente a la 'gestión de la demostración' de puntajes, descuidando la innovación y la formación integral del niño.",
+                realLife: "Eliminar las clases de arte para entrenar exclusivamente a los alumnos para pasar las pruebas del Estado.",
+                instruction: "Clasifica los enunciados según sean críticas de Luna o argumentos estatales.",
+                activity: {
+                    cat1: {id: 'crit', label: 'Críticas de L. Luna'},
+                    cat2: {id: 'est', label: 'Discurso Estatal'},
+                    items: shuffle([
+                        {cat: 'crit', text: 'Genera alienación y frustración vocacional en los profesores.'},
+                        {cat: 'est', text: 'Garantiza estándares de calidad a nivel nacional.'},
+                        {cat: 'crit', text: 'Anula el desarrollo personal para centrarse en puntajes.'},
+                        {cat: 'est', text: 'Democratiza y transparenta la oferta del mercado educativo.'}
+                    ])
+                }
+            },
+            {
+                module: 'Luna: Interacción', title: '8. Resistencias Escolares', type: 'sort',
+                theory: "Frente al tedio de una didáctica estandarizada y excluyente, los estudiantes crean estrategias paralelas (hacer pulseras, comer en clase). La etnografía comprende esto no como simple indisciplina, sino como una táctica de resistencia creativa frente al autoritarismo.",
+                realLife: "El estudiante que dibuja mientras el profesor habla no está ocioso; ha creado un microespacio donde sí tiene control.",
+                instruction: "Ordena lógicamente cómo se origina la resistencia escolar según la autora.",
+                activity: {
+                    expected: [1, 2, 3],
+                    items: shuffle([
+                        {id: 1, text: 'El docente impone una clase estandarizada para pocos.'},
+                        {id: 2, text: 'La mayoría del grupo experimenta exclusión y frustración.'},
+                        {id: 3, text: 'Los alumnos generan actividades lúdicas paralelas como resistencia.'}
+                    ])
+                }
+            },
+            {
+                module: 'Luna: Consecuencias', title: '9. Identidad del Excluido', type: 'fill',
+                theory: "Al ser excluidos cognitivamente, los niños construyen una 'identidad del excluido'. Para proteger su autoestima y mitigar el fracaso, desacreditan abiertamente el sistema escolar y asumen la desconfianza hacia la agenda institucional.",
+                realLife: "El alumno que dice 'no estudié nada, entregué el examen en blanco, me da igual' usa la autoexclusión como escudo protector.",
+                instruction: "Completa el análisis sociológico seleccionando la palabra adecuada.",
+                activity: {
+                    textParts: ["El estudiante asume y consolida su ", " del excluido. Para mitigar la frustración, desarrolla una profunda ", " hacia el sistema educativo y termina optando por la ", " académica."],
+                    blanks: [
+                        {expected: "identidad", options: shuffle(["identidad", "calificación", "esperanza"])},
+                        {expected: "desconfianza", options: shuffle(["desconfianza", "admiración", "obediencia"])},
+                        {expected: "autoexclusión", options: shuffle(["autoexclusión", "participación", "competencia"])}
+                    ]
+                }
+            },
+            {
+                module: 'Luna: Democracia', title: '10. Ciudadanía como Práctica', type: 'scenario',
+                theory: "La teoría clásica ve la ciudadanía como un estatus para la adultez. Biesta y Lawy argumentan que la ciudadanía es una práctica constante en las interacciones cotidianas. Si un colegio excluye a los jóvenes de las decisiones, atenta contra su ejercicio ciudadano real en el presente.",
+                realLife: "Las asambleas de representantes estudiantiles son laboratorios de democracia real y actual.",
+                instruction: "Selecciona la decisión etnográfica que mejor represente la teoría.",
+                activity: {
+                    context: "El manual de convivencia escolar se redacta a puerta cerrada por los directivos, imponiendo normativas de vestuario sin participación estudiantil.",
+                    options: [
+                        {score: 1.0, feedback: "Error. Esto apoya el autoritarismo excluyente.", text: "Apoyar la medida porque los estudiantes no son ciudadanos plenos todavía."},
+                        {score: 3.0, feedback: "Regular. Se requiere práctica democrática real, no solo instrucción teórica.", text: "Sugerir que se dicte una clase teórica de democracia para que obedezcan las normas."},
+                        {score: 5.0, feedback: "¡Perfecto! Reconoces que la exclusión participativa daña la democracia actual.", text: "Señalar que esta imposición anula la agencia de los jóvenes y lesiona su ciudadanía actual."}
+                    ]
+                }
+            },
+            // --- MODULO 3: PERALTA ---
+            {
+                module: 'Peralta: Conceptos', title: '11. Etnografía Comunicativa', type: 'match',
+                theory: "La etnografía de la comunicación busca comprender qué necesita saber un hablante para comunicarse en una comunidad. Desborda la simple sociolingüística (que solo estudia variables gramaticales). El hablante requiere una 'competencia comunicativa' que incluye reglas de interacción cultural.",
+                realLife: "Saber que en una ceremonia religiosa se debe hablar en voz baja es una competencia comunicativa cultural, más allá del vocabulario.",
+                instruction: "Empareja cada disciplina o concepto con su ámbito de estudio.",
+                activity: {
+                    colA: shuffle([{id: 1, text: 'Sociolingüística'}, {id: 2, text: 'Competencia Comunicativa'}, {id: 3, text: 'Etnografía de Comunicación'}]),
+                    colB: shuffle([
+                        {id: 1, text: 'Estudia exclusivamente aspectos verbales y lingüísticos.'},
+                        {id: 2, text: 'Suma de gramática y saberes sociales de uso del lenguaje.'},
+                        {id: 3, text: 'Estudia normas de conducta comunicativa de una comunidad.'}
+                    ])
+                }
+            },
+            {
+                module: 'Peralta: Metodología', title: '12. Dimensiones del Muestreo', type: 'sort',
+                theory: "Como es imposible observar a una comunidad todo el día, el diseño etnográfico debe extraer muestras basándose en tres dimensiones críticas para no perder el foco: la dimensión del Tiempo, la dimensión de la Gente y la dimensión del Contexto de situación.",
+                realLife: "Decidir observar 'en la hora de almuerzo' (Tiempo), a 'los estudiantes de sexto grado' (Gente), en 'la cafetería escolar' (Contexto).",
+                instruction: "Ordena las dimensiones lógicas que el investigador debe delimitar.",
+                activity: {
+                    expected: [1, 2, 3],
+                    items: shuffle([
+                        {id: 1, text: '1. Definir la dimensión del Tiempo (lapsos temporales de observación).'},
+                        {id: 2, text: '2. Definir la dimensión de la Gente (categorías demográficas o folk).'},
+                        {id: 3, text: '3. Definir la dimensión del Contexto (entorno físico y situacional).'}
+                    ])
+                }
+            },
+            {
+                module: 'Peralta: Técnicas', title: '13. Observación Participante', type: 'fill',
+                theory: "La observación participante requiere el equilibrio de dos cualidades: la capacidad de tomar distanciamiento para mantener la objetividad profesional, y la habilidad de generar empatía para capturar la perspectiva interna del grupo, conocida antropológicamente como el 'punto de vista émico'.",
+                realLife: "Jugar un partido de fútbol con los estudiantes para ganar su confianza (empatía) pero sin olvidar que eres un investigador analizando el juego (distanciamiento).",
+                instruction: "Selecciona los conceptos antropológicos correctos para completar el texto.",
+                activity: {
+                    textParts: ["El etnógrafo debe lograr un adecuado ", " para asegurar la objetividad, combinado armónicamente con un alto nivel de ", " que le permita acceder al punto de vista ", " de la comunidad."],
+                    blanks: [
+                        {expected: "distanciamiento", options: shuffle(["distanciamiento", "juzgamiento", "aislamiento"])},
+                        {expected: "empatía", options: shuffle(["empatía", "apatía", "autoridad"])},
+                        {expected: "émico", options: shuffle(["émico", "ético", "estético"])}
+                    ]
+                }
+            },
+            {
+                module: 'Peralta: Problemas', title: '14. La Paradoja del Observador', type: 'scenario',
+                theory: "La integración de cámaras enriquece la recolección, pero genera la 'paradoja del observador-participante'. Es un bucle lógico: para entender la interacción debemos estar en la escena, pero al estar presentes (o grabar), alteramos inevitablemente la conducta natural de las personas.",
+                realLife: "Los alumnos más ruidosos se quedan en completo silencio al ver que el investigador ha encendido una cámara.",
+                instruction: "Elige la acción metodológica más acertada ante el efecto-cámara.",
+                activity: {
+                    context: "Pones una grabadora sobre la mesa del grupo focal. Automáticamente los estudiantes cambian su tono de voz y dejan de usar expresiones coloquiales.",
+                    options: [
+                        {score: 1.0, feedback: "Grave error técnico. Caíste en la trampa de la paradoja.", text: "Asumir que esa es su forma real de hablar y analizar esos datos."},
+                        {score: 3.0, feedback: "Pierdes un registro valioso audiovisual.", text: "Apagar la grabadora inmediatamente para que no se sientan incómodos."},
+                        {score: 5.0, feedback: "¡Exacto! El efecto de reactividad disminuye con el tiempo.", text: "Restarle importancia y esperar a que se habitúen al dispositivo para captar su conducta real."}
+                    ]
+                }
+            },
+            {
+                module: 'Peralta: Herramientas', title: '15. Notas Etnográficas', type: 'categorize',
+                theory: "Las grabaciones no reemplazan las notas de campo. Las notas etnográficas aportan la dimensión experiencial subjetiva de 'haber estado allí', porque hay elementos sociales de estatus y relaciones previas que escapan al ojo de la cámara.",
+                realLife: "La cámara graba una sonrisa, pero la nota etnográfica explica que esa sonrisa es de nerviosismo ante el acosador del salón.",
+                instruction: "Clasifica si el enunciado describe la utilidad de la Cámara o de la Nota de Campo.",
+                activity: {
+                    cat1: {id: 'nota', label: 'Nota Etnográfica'},
+                    cat2: {id: 'cam', label: 'Grabación (Cámara)'},
+                    items: shuffle([
+                        {cat: 'nota', text: 'Aporta la dimensión subjetiva y analítica de "haber estado allí".'},
+                        {cat: 'cam', text: 'Permite capturar un registro audiovisual objetivo del momento exacto.'},
+                        {cat: 'nota', text: 'Registra el estatus social y las relaciones previas invisibles de los actores.'}
+                    ])
+                }
+            },
+            // --- MODULO 4: BOJACÁ ---
+            {
+                module: 'Bojacá: La Cultura', title: '16. Elementos Culturales', type: 'match',
+                theory: "E. Tylor define la cultura como un conjunto trabado de maneras de pensar, sentir y obrar. Operativamente se compone de: Elementos materiales (objetos tangibles), Elementos simbólicos (lenguaje, íconos) y Elementos espirituales (el sentido y valor profundo implícito en la acción).",
+                realLife: "El salón de clases (material), el himno del colegio (simbólico) y el respeto patriótico al cantarlo (espiritual).",
+                instruction: "Asocia cada tipo de elemento cultural con su manifestación.",
+                activity: {
+                    colA: shuffle([{id: 1, text: 'Elementos Materiales'}, {id: 2, text: 'Elementos Simbólicos'}, {id: 3, text: 'Elementos Espirituales'}]),
+                    colB: shuffle([
+                        {id: 1, text: 'Objetos tangibles y artefactos físicos creados por el grupo.'},
+                        {id: 2, text: 'Representaciones transmitidas a través del lenguaje o el arte.'},
+                        {id: 3, text: 'El sentido profundo, filosófico y valórico de las acciones.'}
+                    ])
+                }
+            },
+            {
+                module: 'Bojacá: Interpretación', title: '17. Hermenéutica Analógica', type: 'fill',
+                theory: "La etnografía exige hermenéutica (interpretación de símbolos y mitos). Beuchot propone la 'hermenéutica analógica' como un punto de equilibrio entre la univocidad (imponer una sola verdad) y la equivocidad (relativismo extremo). Se nutre de la dialogicidad colectiva.",
+                realLife: "No juzgar el comportamiento de un alumno bajo una óptica moral estricta (univocidad) ni justificarle todo sin sentido (equivocidad), sino dialogar para entenderlo.",
+                instruction: "Completa la teoría hermenéutica seleccionando las palabras correctas.",
+                activity: {
+                    textParts: ["La hermenéutica ", " se plantea como un término medio prudencial. Evita la imposición de una sola verdad, es decir, la ", ", y no acepta el relativismo extremo de la ", "."],
+                    blanks: [
+                        {expected: "analógica", options: shuffle(["analógica", "digital", "unidireccional"])},
+                        {expected: "univocidad", options: shuffle(["univocidad", "pluralidad", "democracia"])},
+                        {expected: "equivocidad", options: shuffle(["equivocidad", "objetividad", "lógica"])}
+                    ]
+                }
+            },
+            {
+                module: 'Bojacá: Microetnografía', title: '18. Perspectivas de Análisis', type: 'categorize',
+                theory: "Al estudiar instituciones específicas usamos la microetnografía. El etnógrafo debe interrelacionar dos perspectivas: 'Emic' (la visión interna de los miembros, cómo perciben su mundo) y 'Etic' (la visión externa y analítica del investigador).",
+                realLife: "Perspectiva Emic: El niño dice que pelea por honor. Perspectiva Etic: El etnógrafo anota que existe un choque cultural por defensa de estatus territorial.",
+                instruction: "Clasifica el enunciado según la perspectiva antropológica correcta.",
+                activity: {
+                    cat1: {id: 'emic', label: 'Perspectiva EMIC'},
+                    cat2: {id: 'etic', label: 'Perspectiva ETIC'},
+                    items: shuffle([
+                        {cat: 'emic', text: 'El modo en que los miembros de la comunidad explican su propio mundo.'},
+                        {cat: 'etic', text: 'La interpretación analítica, teórica y externa del investigador.'},
+                        {cat: 'emic', text: 'La voz directa del estudiante justificando por qué rompió una regla.'}
+                    ])
+                }
+            },
+            {
+                module: 'Bojacá: Desarrollo', title: '19. Momentos del Proyecto', type: 'sort',
+                theory: "El desarrollo de un proyecto etnográfico atraviesa tres momentos cruciales para construir teoría social: el momento Fenomenológico (observar el quehacer diario), el momento Hermenéutico (interpretar esas vivencias) y el momento de Categorización (construir conceptos inductivos).",
+                realLife: "1. Veo que el grupo no come. 2. Interpreto que sufren desarraigo. 3. Construyo la categoría teórica 'anorexia cultural escolar'.",
+                instruction: "Ordena lógicamente los tres momentos metodológicos de la investigación.",
+                activity: {
+                    expected: [1, 2, 3],
+                    items: shuffle([
+                        {id: 1, text: '1. Momento Fenomenológico: Reconocimiento temático del quehacer diario.'},
+                        {id: 2, text: '2. Momento Hermenéutico: Interpretación analógica de dichas vivencias.'},
+                        {id: 3, text: '3. Momento de Categorización: Construcción de conceptos y toma de conciencia.'}
+                    ])
+                }
+            },
+            {
+                module: 'Bojacá: Transformación', title: '20. Investigación Acción Participativa', type: 'scenario',
+                theory: "La etnografía escolar no debe quedarse en la simple contemplación descriptiva. Debe evolucionar hacia la Investigación Acción Participativa (IAP), donde el investigador se involucra con la comunidad para resolver conflictos y fomentar la interculturalidad y la paz duradera.",
+                realLife: "El etnógrafo no solo publica un artículo sobre el racismo en el aula; lidera talleres comunitarios para mitigarlo.",
+                instruction: "Como investigador IAP, selecciona la acción ética correspondiente a este caso.",
+                activity: {
+                    context: "Durante tu recolección de datos, compruebas que existe marginación sistemática hacia estudiantes afrodescendientes en el grado noveno.",
+                    options: [
+                        {score: 1.0, feedback: "El extractivismo académico es contrario a la ética de la IAP.", text: "Guardar los datos, publicar el hallazgo científico en una revista y abandonar el colegio."},
+                        {score: 3.0, feedback: "Es pasivo. La IAP requiere que te involucres directamente con la comunidad.", text: "Entregar el reporte a la directiva para que ellos solucionen el problema solos."},
+                        {score: 5.0, feedback: "¡Excelente! Esa es la meta suprema: investigar la realidad para transformarla desde adentro.", text: "Utilizar los hallazgos para diseñar talleres participativos de etno-educación con los alumnos y docentes."}
+                    ]
+                }
+            },
+            // --- DASHBOARD FINAL ---
+            {
+                module: 'Consolidado Oficial', title: 'Resultados de Evaluación', type: 'dashboard', theory: '', realLife: ''
+            }
+        ];
+
+        function appData() {
+            return {
+                isStarted: false,
+                studentName: '',
+                currentSlide: 0,
+                menuOpen: false,
+                slides: slideData,
+                scores: Array(20).fill(0), // 20 actividades exactas
+                
+                // Estados de las actividades
+                stateMatch: { selA: null, selB: null, solved: [], attempts: 0 },
+                stateCat: { index: 0, correct: 0 },
+                stateFill: [], // Respuestas seleccionadas en el <select>
+
+                startApp() {
+                    if (this.studentName.trim() === '') {
+                        Swal.fire({ title: 'Atención', text: 'Debes ingresar tu nombre.', icon: 'warning', confirmButtonColor: '#10b981' });
+                        return;
+                    }
+                    this.isStarted = true;
+                },
+
+                goTo(idx) {
+                    this.currentSlide = idx;
+                    this.menuOpen = false;
+                    this.resetStates();
+                    if(this.slides[idx].type === 'fill') {
+                        this.stateFill = Array(this.slides[idx].activity.blanks.length).fill('');
+                    }
+                    if(this.slides[idx].type === 'dashboard') {
+                        setTimeout(() => this.renderChart(), 300);
+                    }
+                },
+
+                next() { if(this.currentSlide < this.slides.length - 1) this.goTo(this.currentSlide + 1); },
+                prev() { if(this.currentSlide > 0) this.goTo(this.currentSlide - 1); },
+
+                resetStates() {
+                    this.stateMatch = { selA: null, selB: null, solved: [], attempts: 0 };
+                    this.stateCat = { index: 0, correct: 0 };
+                    this.stateFill = [];
+                },
+
+                assignScore(score, msg) {
+                    this.scores[this.currentSlide] = score;
+                    Swal.fire({
+                        title: score >= 4 ? '¡Buen trabajo!' : 'Nota asignada: ' + score.toFixed(1),
+                        text: msg,
+                        icon: score >= 4 ? 'success' : 'warning',
+                        confirmButtonColor: '#10b981',
+                        background: '#1e293b',
+                        color: '#fff'
+                    }).then(() => this.next());
+                },
+
+                calculateAverage() {
+                    let total = this.scores.reduce((a, b) => a + b, 0);
+                    return (total / 20).toFixed(2); // Siempre divide sobre las 20 actividades
+                },
+
+                getFeedback() {
+                    let avg = parseFloat(this.calculateAverage());
+                    if(avg === 0) return "Aún no has completado las actividades académicas.";
+                    if(avg >= 4.5) return "¡Excelencia Investigativa! Demuestras un dominio superlativo de la teoría y la IAP.";
+                    if(avg >= 3.5) return "Buen desempeño. Tienes los fundamentos teóricos necesarios para el trabajo de campo.";
+                    return "Expedición finalizada. Es imperativo que refuerces la lectura de los 4 autores propuestos.";
+                },
+
+                // Lógica Tipo SORT
+                initSortable(el, slideIdx) {
+                    if (typeof Sortable !== 'undefined') {
+                        new Sortable(el, {
+                            animation: 150,
+                            handle: '.drag-handle',
+                            ghostClass: 'sortable-ghost',
+                            onEnd: (evt) => {
+                                let arr = this.slides[slideIdx].activity.items;
+                                let item = arr.splice(evt.oldIndex, 1)[0];
+                                arr.splice(evt.newIndex, 0, item);
+                            }
+                        });
+                    }
+                },
+                moveItemUp(slideIdx, itemIdx) {
+                    let items = this.slides[slideIdx].activity.items;
+                    [items[itemIdx-1], items[itemIdx]] = [items[itemIdx], items[itemIdx-1]];
+                },
+                moveItemDown(slideIdx, itemIdx) {
+                    let items = this.slides[slideIdx].activity.items;
+                    [items[itemIdx+1], items[itemIdx]] = [items[itemIdx], items[itemIdx+1]];
+                },
+                verifySort(slideIdx) {
+                    let items = this.slides[slideIdx].activity.items;
+                    let expected = this.slides[slideIdx].activity.expected;
+                    let isCorrect = items.every((item, idx) => item.id === expected[idx]);
+                    this.assignScore(isCorrect ? 5.0 : 1.5, isCorrect ? "Orden cronológico correcto." : "El orden lógico es incorrecto. Analiza el proceso.");
+                },
+
+                // Lógica Tipo MATCH
+                selectMatch(col, id) {
+                    if(col === 'A') this.stateMatch.selA = id;
+                    if(col === 'B') this.stateMatch.selB = id;
+                    
+                    if(this.stateMatch.selA && this.stateMatch.selB) {
+                        this.stateMatch.attempts++;
+                        if(this.stateMatch.selA === this.stateMatch.selB) {
+                            this.stateMatch.solved.push(this.stateMatch.selA);
+                        } else {
+                            Swal.fire({ title: 'Error', toast: true, position: 'top-end', showConfirmButton: false, timer: 1500, background: '#ef4444', color: '#fff' });
+                        }
+                        this.stateMatch.selA = null;
+                        this.stateMatch.selB = null;
+
+                        if(this.stateMatch.solved.length === this.slides[this.currentSlide].activity.colA.length) {
+                            let score = this.stateMatch.attempts === this.stateMatch.solved.length ? 5.0 : 3.0;
+                            setTimeout(() => this.assignScore(score, `Completado en ${this.stateMatch.attempts} intentos.`), 400);
+                        }
+                    }
+                },
+
+                // Lógica Tipo CATEGORIZE
+                verifyCat(slideIdx, catId) {
+                    let items = this.slides[slideIdx].activity.items;
+                    if(this.stateCat.index >= items.length) return;
+                    
+                    if(items[this.stateCat.index].cat === catId) {
+                        this.stateCat.correct++;
+                    }
+                    this.stateCat.index++;
+
+                    if(this.stateCat.index === items.length) {
+                        let score = (this.stateCat.correct / items.length) * 5.0;
+                        score = score < 1.0 ? 1.0 : score;
+                        setTimeout(() => this.assignScore(score, `Clasificaste bien ${this.stateCat.correct} de ${items.length} conceptos.`), 300);
+                    }
+                },
+
+                // Lógica Tipo FILL
+                verifyFill(slideIdx) {
+                    let blanks = this.slides[slideIdx].activity.blanks;
+                    if(this.stateFill.includes('')) {
+                        Swal.fire({title: 'Faltan campos', icon:'warning', background: '#1e293b', color: '#fff'});
+                        return;
+                    }
+                    let correct = 0;
+                    for(let i=0; i < blanks.length; i++) {
+                        if(this.stateFill[i] === blanks[i].expected) correct++;
+                    }
+                    let score = (correct / blanks.length) * 5.0;
+                    score = score < 1.0 ? 1.0 : score;
+                    this.assignScore(score, `Acertaste ${correct} de ${blanks.length} conceptos teóricos.`);
+                },
+
+                // ChartJS Renderer
+                renderChart() {
+                    const canvas = document.getElementById('chartCanvas');
+                    if(!canvas) return;
+
+                    const getBlockAvg = (start, end) => {
+                        let sum = 0;
+                        for(let i=start; i<=end; i++) sum += this.scores[i];
+                        return sum / 5;
+                    };
+
+                    const data = [
+                        getBlockAvg(0, 4),   // Módulo 1
+                        getBlockAvg(5, 9),   // Módulo 2
+                        getBlockAvg(10, 14), // Módulo 3
+                        getBlockAvg(15, 19)  // Módulo 4
+                    ];
+
+                    if(this.chartInstance) this.chartInstance.destroy();
+
+                    this.chartInstance = new Chart(canvas.getContext('2d'), {
+                        type: 'radar',
+                        data: {
+                            labels: ['1. Método (Cotán)', '2. Resistencia (Luna)', '3. Lingüística (Peralta)', '4. Proy/IAP (Bojacá)'],
+                            datasets: [{
+                                label: 'Desempeño Teórico',
+                                data: data,
+                                backgroundColor: 'rgba(16, 185, 129, 0.4)',
+                                borderColor: '#10b981',
+                                pointBackgroundColor: '#fff',
+                                borderWidth: 2
+                            }]
+                        },
+                        options: { 
+                            responsive: true, maintainAspectRatio: false,
+                            scales: { 
+                                r: { 
+                                    min: 0, max: 5, ticks: { display: false },
+                                    grid: { color: 'rgba(255,255,255,0.1)' },
+                                    angleLines: { color: 'rgba(255,255,255,0.1)' },
+                                    pointLabels: { color: '#cbd5e1', font: {size: 11, family: 'Montserrat'} }
+                                } 
+                            },
+                            plugins: { legend: { display: false } }
+                        }
+                    });
+                }
+            };
+        }
+    </script>
+</body>
+</html>
